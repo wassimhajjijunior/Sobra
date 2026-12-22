@@ -14,6 +14,8 @@ uv run python -m sobria.analysis results/runs/pilot                     # tables
 uv run python -m sobria.hpo campaign --trials 20                        # measured hyperparameter search
 ```
 
+Deadlines: final report **06/01/2027**, defense **18/01/2027**. Calendar and task split: `PLAN.md`.
+
 ## Status (2026-12-22)
 | Area | State |
 |---|---|
@@ -56,9 +58,8 @@ Pruning works (MLP: 1 trial out of 8 pruned).
 | Day, 15 min | `uv run python scripts/battery_calibration.py` with the charger **unplugged**, battery ≥ 60% | ~20 min | `results/runs/calibration/` |
 Every step is resumable: if it is interrupted, re-run the same command.
 
-## Next (after the nights)
-1. Analysis: frontier, knee, Diebold-Mariano, lifecycle, carbon, P/E ablation.
-2. Extra experiments: temperature-forecast-noise scenario (fair comparison with RTE), data-size curves
-   (1/3/6/10 years), sobriety techniques (early stopping, float32, int8 quantization).
-3. Freeze the protocol (`protocol-v1.0` tag) before Night 2.
-4. Write-up: state of the art, guide, report (French, LaTeX), slides + SCRIPT.md.
+## Next (see PLAN.md §3-4 for dates and owners)
+1. Night 1 (22/12) → check → battery calibration + protocol freeze + Night 2 (23/12).
+2. Analysis + `notebooks/analysis.ipynb` (24/12): frontier, knee, Diebold-Mariano, lifecycle, CO2.
+3. Report chapters (24/12 → 02/01), review, submission 06/01.
+4. [optional] Night 3 hardware ablation, temperature-noise scenario, data-size curves.
