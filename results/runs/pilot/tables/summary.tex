@@ -1,0 +1,14 @@
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Modèle & Paramètres & E. entraînement (J) & Durée (s) & E. prévision/jour (J) & MAE test (MW) & MAPE (\%) \\
+\midrule
+ridge-basic & 31 & 1.95 & 0.15 & 0.0255 & 1\,713 & 3.49 \\
+lgbm-gb200 & 25\,000 & 51.27 & 1.42 & 0.0592 & 915 & 1.77 \\
+\bottomrule
+\end{tabular}
+\caption{Précision et énergie par configuration (moyenne sur $n$ répétitions).}
+\label{tab:summary}
+\end{table}
