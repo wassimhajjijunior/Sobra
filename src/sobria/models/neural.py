@@ -3,6 +3,7 @@ sequence view. Both use early stopping on validation MAE and restore the best we
 
 import copy
 import logging
+import time
 from collections.abc import Callable
 
 import numpy as np
@@ -25,7 +26,8 @@ def _seed_everything(seed: int, n_threads: int) -> None:
 
 def _train_loop(model: nn.Module, train_tensors: tuple[torch.Tensor, ...],
                 val_fn: Callable[[], float], lr: float, batch_size: int, max_epochs: int,
-                patience: int, seed: int, weight_decay: float = 0.0) -> int:
+                patience: int, seed: int, weight_decay: float = 0.0,
+                on_epoch: Callable[[int, float], None] | None = None) -> int:
     """Generic mini-batch loop: last tensor is the target. Returns the number of epochs run."""
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
     loss_fn = nn.MSELoss()
@@ -33,6 +35,7 @@ def _train_loop(model: nn.Module, train_tensors: tuple[torch.Tensor, ...],
     gen = torch.Generator().manual_seed(seed)
     best, best_state, bad, epoch = float("inf"), None, 0, 0
     for epoch in range(1, max_epochs + 1):  # noqa: B007
+        t_epoch = time.perf_counter()
         model.train()
         perm = torch.randperm(n, generator=gen)
         for start in range(0, n, batch_size):
@@ -43,6 +46,9 @@ def _train_loop(model: nn.Module, train_tensors: tuple[torch.Tensor, ...],
             loss.backward()
             opt.step()
         score = val_fn()
+        log.debug("epoch %d val MAE %.0f (%.1fs)", epoch, score, time.perf_counter() - t_epoch)
+        if on_epoch is not None:
+            on_epoch(epoch, score)  # may raise (e.g. optuna.TrialPruned) to stop a bad trial
         if score < best - 1e-6:
             best, best_state, bad = score, copy.deepcopy(model.state_dict()), 0
         else:
@@ -101,7 +107,7 @@ class MlpModel(Forecaster):
             batch_size=self.params.get("batch_size", 1024),
             max_epochs=self.params.get("max_epochs", 100),
             patience=self.params.get("patience", 8), seed=self.seed,
-            weight_decay=self.params.get("weight_decay", 1e-5))
+            weight_decay=self.params.get("weight_decay", 1e-5), on_epoch=self.on_epoch)
         return self
 
     def _predict_tensor(self, x: torch.Tensor) -> np.ndarray:
@@ -183,7 +189,7 @@ class TransformerModel(Forecaster):
             batch_size=self.params.get("batch_size", 64),
             max_epochs=self.params.get("max_epochs", 150),
             patience=self.params.get("patience", 15), seed=self.seed,
-            weight_decay=self.params.get("weight_decay", 1e-4))
+            weight_decay=self.params.get("weight_decay", 1e-4), on_epoch=self.on_epoch)
         return self
 
     def _forward_denorm(self, inputs: tuple[torch.Tensor, ...],

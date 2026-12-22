@@ -1,0 +1,24 @@
+# Main campaign: every family x size, 5 repetitions, tuned hyperparameters from the HPO night.
+name: main
+best_params: configs/best_params.yaml
+require_ac: true
+idle_s: 60
+min_window_s: 30
+repetitions: 5
+threads: [4]
+cores: [P]
+order_seed: 2026
+pause_between_runs_s: 5
+runs:
+  - family: naive
+    sizes: [d7]
+  - family: ridge
+    sizes: [basic, rich]
+  - family: forest
+    sizes: [tree, rf100, rf500]
+  - family: lgbm
+    sizes: [gb200, gb1000, gb3000]
+  - family: mlp
+    sizes: [h64, h256, h1024]
+  - family: transformer
+    sizes: [t-small, t-medium, t-large]

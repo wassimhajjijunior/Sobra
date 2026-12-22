@@ -119,7 +119,11 @@ def expand(campaign_file: Path) -> tuple[str, list[RunSpec], dict[str, Any]]:
     name = cfg["name"]
     best_params: dict[str, Any] = {}
     if cfg.get("best_params"):
-        best_params = yaml.safe_load((ROOT / cfg["best_params"]).read_text()) or {}
+        path = ROOT / cfg["best_params"]
+        if path.exists():
+            best_params = yaml.safe_load(path.read_text()) or {}
+        else:
+            log.warning("%s not found (run the HPO first): default hyperparameters used", path)
     specs = []
     for entry in cfg["runs"]:
         family = entry["family"]
@@ -152,6 +156,19 @@ def run_campaign(campaign_file: Path, dry_run: bool = False) -> None:
         for s in todo:
             log.info("  %s", s.run_id)
         return
+    if cfg.get("require_ac"):
+        import psutil
+
+        battery = psutil.sensors_battery()
+        if battery is not None and not battery.power_plugged:
+            raise SystemExit("campaign requires mains power: plug the charger in and restart")
+    from sobria.measure.keepawake import keep_awake
+
+    with keep_awake():
+        _run_specs(todo, out_dir, results, cfg)
+
+
+def _run_specs(todo: list[RunSpec], out_dir: Path, results: Path, cfg: dict[str, Any]) -> None:
     for i, spec in enumerate(todo, 1):
         env = {**os.environ, **{v: str(spec.threads) for v in THREAD_ENV},
                "PYTHONHASHSEED": str(spec.seed)}

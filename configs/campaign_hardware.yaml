@@ -1,0 +1,17 @@
+# Hardware ablation: same models on P-cores / E-cores / all cores, with 1, 4 and 8 threads.
+# E-cores are 4 logical CPUs, so 8 threads on E-cores means oversubscription (kept on purpose).
+name: hardware
+best_params: configs/best_params.yaml
+require_ac: true
+idle_s: 60
+min_window_s: 30
+repetitions: 3
+threads: [1, 4, 8]
+cores: [P, E, all]
+order_seed: 2027
+pause_between_runs_s: 5
+runs:
+  - family: lgbm
+    sizes: [gb1000]
+  - family: mlp
+    sizes: [h256]

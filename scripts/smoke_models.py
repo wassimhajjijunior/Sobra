@@ -4,6 +4,7 @@ Usage: uv run python scripts/smoke_models.py ridge:basic lgbm:gb200 ... [--threa
 """
 
 import argparse
+import json
 import logging
 import time
 
@@ -14,11 +15,11 @@ from sobria.models.registry import build
 log = logging.getLogger("smoke")
 
 
-def main(configs: list[str], threads: int) -> None:
+def main(configs: list[str], threads: int, params: dict) -> None:
     splits = load_splits()
     for cfg in configs:
         family, size = cfg.split(":")
-        model = build(family, size, seed=0, n_threads=threads)
+        model = build(family, size, seed=0, n_threads=threads, **params)
         t0 = time.perf_counter()
         model.fit(splits["train"], splits["val"])
         fit_s = time.perf_counter() - t0
@@ -34,5 +35,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("configs", nargs="+")
     parser.add_argument("--threads", type=int, default=8)
+    parser.add_argument("--params", default="{}", help="JSON overrides, e.g. '{\"max_epochs\": 2}'")
+    parser.add_argument("--debug", action="store_true", help="log every training epoch")
     args = parser.parse_args()
-    main(args.configs, args.threads)
+    if args.debug:
+        logging.getLogger("sobria.models.neural").setLevel(logging.DEBUG)
+    main(args.configs, args.threads, json.loads(args.params))

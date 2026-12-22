@@ -75,16 +75,27 @@ def study(family: str, size: str, n_trials: int, threads: int, cores: str,
     def objective(trial: optuna.Trial) -> float:
         params = suggest(trial, family, size)
         model = build(family, size, seed=0, n_threads=threads, **params)
+
+        def report(epoch: int, score: float) -> None:
+            trial.report(score, epoch)
+            if trial.should_prune():
+                raise optuna.TrialPruned()
+
+        model.on_epoch = report
         model.fit(splits["train"], splits["val"])
         return float(np.abs(model.predict(splits["val"]) - splits["val"].y).mean())
 
     sampler = optuna.samplers.TPESampler(seed=2026)
-    st = optuna.create_study(direction="minimize", sampler=sampler)
+    # Median pruning for epoch-based models: a trial stops once its validation MAE is worse than
+    # the median of earlier trials at the same epoch (after 5 warm-up trials and 5 epochs).
+    pruner = optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=5)
+    st = optuna.create_study(direction="minimize", sampler=sampler, pruner=pruner)
     with measure_phase("hpo", idle) as out:
         st.optimize(objective, n_trials=n_trials)
     record.update(out[0].flat("hpo"))
     record.update({"best_val_mae_mw": st.best_value, "best_params": st.best_params,
                    "trial_values": [t.value for t in st.trials],
+                   "trial_states": [t.state.name for t in st.trials],
                    "trial_durations_s": [(t.datetime_complete - t.datetime_start).total_seconds()
                                          for t in st.trials]})
     return record
@@ -104,6 +115,15 @@ def campaign(n_trials: int, threads: int, cores: str, idle_s: float, only: list[
     configs = [c for c in configs if (not only or c in only) and c not in done]
     env = {**os.environ, **{v: str(threads) for v in
                             ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS")}}
+    from sobria.measure.keepawake import keep_awake
+
+    with keep_awake():
+        _run_studies(configs, n_trials, threads, cores, idle_s, out_dir, results, env)
+    write_best_params()
+
+
+def _run_studies(configs: list[str], n_trials: int, threads: int, cores: str, idle_s: float,
+                 out_dir: Any, results: Any, env: dict[str, str]) -> None:
     for cfg in configs:
         family, size = cfg.split(":")
         tmp = out_dir / f"{family}-{size}.json"
@@ -120,7 +140,6 @@ def campaign(n_trials: int, threads: int, cores: str, idle_s: float, only: list[
             f.write(tmp.read_text().strip() + "\n")
         tmp.unlink()
         log.info("hpo %s done in %.0fs", cfg, time.perf_counter() - t0)
-    write_best_params()
 
 
 def write_best_params() -> None:

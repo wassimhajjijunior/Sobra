@@ -20,6 +20,7 @@ from scipy import stats  # noqa: E402
 
 from sobria.metrics import diebold_mariano  # noqa: E402
 from sobria.models.base import load_splits  # noqa: E402
+from sobria.models.registry import REFERENCES  # noqa: E402
 from sobria.paths import CONFIGS, RUNS_DIR  # noqa: E402
 
 log = logging.getLogger("sobria.analysis")
@@ -142,8 +143,10 @@ def carbon(summary: pd.DataFrame) -> pd.DataFrame:
 
 
 def plot_frontier(summary: pd.DataFrame, front: pd.DataFrame, knee: int | None,
-                  path: Path) -> None:
+                  path: Path, references: dict[str, float]) -> None:
     fig, ax = plt.subplots(figsize=(8, 5))
+    for (name, mae), style in zip(references.items(), (":", "-."), strict=False):
+        ax.axhline(mae, color="grey", ls=style, lw=1, label=f"{name} (reference)")
     for family, g in summary.groupby("family"):
         ax.errorbar(g["train_j_per_fit"], g["test_mae_mw"], xerr=g["train_j_per_fit_ci95"],
                     yerr=g["test_mae_mw_ci95"], fmt="o", capsize=3, label=family)
@@ -168,12 +171,17 @@ def plot_frontier(summary: pd.DataFrame, front: pd.DataFrame, knee: int | None,
 
 def main(campaign_dir: Path) -> None:
     df = load_runs(campaign_dir)
-    summary = summarize(df)
+    summary_all = summarize(df)
+    # References are baselines, not candidates: kept out of the frontier and knee search.
+    summary = summary_all[~summary_all["family"].isin(REFERENCES)].reset_index(drop=True)
+    test = load_splits(("test",))["test"]
+    references = {"RTE J-1 official": float(np.abs(test.tab["rte_j1"] - test.tab["y"]).mean()),
+                  "naive D-7": float(np.abs(test.tab["naive_d7"] - test.tab["y"]).mean())}
     front = pareto_front(summary)
     knee = kneedle(front)
     figs = campaign_dir / "figures"
     figs.mkdir(exist_ok=True)
-    summary.to_csv(campaign_dir / "summary.csv", index=False)
+    summary_all.to_csv(campaign_dir / "summary.csv", index=False)
     front.to_csv(campaign_dir / "frontier.csv", index=False)
     if len(front) > 1:
         dm_along_front(front, df, campaign_dir).to_csv(campaign_dir / "dm_tests.csv", index=False)
@@ -185,7 +193,7 @@ def main(campaign_dir: Path) -> None:
     lifecycle(summary, hpo).to_csv(campaign_dir / "lifecycle.csv", index=False)
     if (CONFIGS / "carbon.yaml").exists():
         carbon(summary).to_csv(campaign_dir / "carbon.csv", index=False)
-    plot_frontier(summary, front, knee, figs / "frontier_train.png")
+    plot_frontier(summary, front, knee, figs / "frontier_train.png", references)
     log.info("summary:\n%s", summary[["config", "n", "train_j_per_fit", "train_energy_cv",
                                       "infer_day_j_per_forecast", "test_mae_mw"]].to_string())
     log.info("frontier:\n%s", front[["config", "train_j_per_fit", "test_mae_mw",

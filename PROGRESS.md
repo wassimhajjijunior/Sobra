@@ -38,10 +38,27 @@ uv run python -m sobria.hpo campaign --trials 20                        # measur
 Our models use observed temperature (perfect forecast), so beating RTE is **not** a fair claim
 yet. See the analysis TODO below.
 
-## Next
-1. Pilot campaign (`configs/campaign_pilot.yaml`) → check every column of `runs.jsonl`.
-2. Battery calibration run (needs the charger unplugged: the user's action).
-3. HPO campaign (overnight), then main campaign (overnight, 5 repetitions).
-4. Analysis: frontier, knee, Diebold-Mariano tests, lifecycle, carbon, temperature-noise
-   scenario, P/E-core ablation, data-size curves.
-5. State-of-the-art report, guide, final report, slides.
+## Pilot results (1 run each, 2026-12-22, only to validate the chain)
+| Config | Net CPU energy per training fit | Per daily forecast (48 values) | Test MAE |
+|---|---|---|---|
+| naive-d7 | ~0 J | 0.2 mJ | 3,339 MW |
+| ridge-basic | 1.95 J (68 fits in the 10 s window) | 25 mJ | 1,713 MW |
+| lgbm-gb200 | 51 J (8 fits) | 59 mJ | 915 MW |
+Hyperparameter-search test: 4 Ridge-rich trials = 2,344 J, already 46x one LightGBM fit (early hint for H3).
+Pruning works (MLP: 1 trial out of 8 pruned).
+
+## Measurement nights (team's action: laptop plugged in and left untouched)
+| Night | Command | Duration (estimate) | Output |
+|---|---|---|---|
+| 1 | `powershell -ExecutionPolicy Bypass -File scripts\overnight.ps1 -Night 1` | 6-10 h | `results/runs/hpo/`, `configs/best_params.yaml` |
+| 2 | `... -Night 2` | 8-10 h | `results/runs/main/` (75 runs) + analysis + data preparation |
+| 3 | `... -Night 3` | 4-6 h | `results/runs/hardware/` (54 runs: P/E/all cores × 1/4/8 threads) |
+| Day, 15 min | `uv run python scripts/battery_calibration.py` with the charger **unplugged**, battery ≥ 60% | ~20 min | `results/runs/calibration/` |
+Every step is resumable: if it is interrupted, re-run the same command.
+
+## Next (after the nights)
+1. Analysis: frontier, knee, Diebold-Mariano, lifecycle, carbon, P/E ablation.
+2. Extra experiments: temperature-forecast-noise scenario (fair comparison with RTE), data-size curves
+   (1/3/6/10 years), sobriety techniques (early stopping, float32, int8 quantization).
+3. Freeze the protocol (`protocol-v1.0` tag) before Night 2.
+4. Write-up: state of the art, guide, report (French, LaTeX), slides + SCRIPT.md.

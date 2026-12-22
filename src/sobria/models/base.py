@@ -3,6 +3,7 @@
 import io
 import pickle
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -84,6 +85,7 @@ class Forecaster(ABC):
         self.seed = seed
         self.n_threads = n_threads
         self.params = params
+        self.on_epoch: Callable[[int, float], None] | None = None  # set by HPO for pruning
 
     @abstractmethod
     def fit(self, train: DataSplit, val: DataSplit) -> "Forecaster": ...
@@ -97,7 +99,9 @@ class Forecaster(ABC):
 
     def size_bytes(self) -> int:
         buffer = io.BytesIO()
+        callback, self.on_epoch = self.on_epoch, None
         pickle.dump(self, buffer, protocol=pickle.HIGHEST_PROTOCOL)
+        self.on_epoch = callback
         return buffer.getbuffer().nbytes
 
     @property
