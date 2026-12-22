@@ -16,6 +16,7 @@ dependencies = [
     "psutil>=6.0",
     "pyyaml>=6.0",
     "statsmodels>=0.14",
+    "scipy>=1.14",
     "matplotlib>=3.9",
 ]
 

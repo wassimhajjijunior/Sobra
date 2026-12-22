@@ -1,0 +1,18 @@
+# Grid carbon intensities for the CO2e sensitivity analysis (gCO2(e)/kWh of electricity).
+# Each value must be cited in the report. "check" = to verify against the primary source
+# before the final report.
+grids:
+  tunisia:
+    g_per_kwh: 483
+    range: [480, 560]
+    source: "LowCarbonPower (2025), gas ~99% of generation; Inzonex/Ember gives ~560"
+    status: check  # primary: Ember Yearly Electricity Data, Tunisia
+  france:
+    g_per_kwh: 24.3
+    range: [7.0, 93.0]
+    source: "RTE eco2mix taux_co2, mean (min-max) over 2023-2024 half-hours, from our dataset"
+    status: computed
+  eu27:
+    g_per_kwh: 213
+    source: "Ember, European Electricity Review 2025 (EU 2024 value)"
+    status: check

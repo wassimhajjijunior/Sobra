@@ -1,5 +1,8 @@
 # SobrIA: project plan (v1, decisions locked 2026-12-22)
 
+> **Status and the detailed protocol:** see `PROGRESS.md` and `docs/protocol.md`. The protocol there
+> supersedes §3 below wherever they differ (e.g. LibreHardwareMonitor was replaced by direct RAPL/EMI).
+
 > Subject: *Sobriété énergétique des modèles d'IA prédictifs appliqués aux données climatiques*.
 > SUP'COM INDP3-SIA, tutors M. Ayadi / N. Boubaker, company supervisor S. Bouchemi (AIVRA / Get Wireless).
 > 12 weeks part-time, team of 2.
@@ -11,16 +14,18 @@ extra model complexity stops paying for itself, and turn that into a guide other
 ### How we are graded, and how this plan answers each criterion
 | Grading criterion (from the brief) | What we do about it |
 |---|---|
-| Rigorous measurement protocol (repeatability, bias control) | 3 independent energy sources (CodeCarbon, LibreHardwareMonitor/RAPL, battery discharge), idle-power subtraction, n=5 repetitions, randomized run order, cooldowns, frozen and versioned hardware/software fingerprint |
+| Rigorous measurement protocol (repeatability, bias control) | 3 energy sources (RAPL via Windows EMI, CodeCarbon, battery discharge), idle-power subtraction, n=5 repetitions, randomized run order, cooldowns, frozen and versioned hardware/software fingerprint |
 | Solid performance/footprint analysis | Pareto frontier over ~15 configurations rather than 5 points, a statistical test on accuracy gains (Diebold-Mariano), quantitative knee detection, a lifecycle energy model |
 | Actionable, honest guide | Each recommendation is backed by a number we measured; limits are stated explicitly; a one-page decision tree |
 | Critical thinking on "bigger model = better" | Hypotheses written **before** the campaign; a test of whether the deep model's gain is even statistically significant; the full development cost counted (hyperparameter search included) |
 
 ## 1. What will set this project apart (beyond the minimum in the brief)
 1. **Cross-checked meters, at no cost.** Software estimators have known biases (Jay et al., 2023). We compare
-   three sources on the same runs and report how much they disagree: CodeCarbon (Windows Energy Meter
-   Interface), LibreHardwareMonitor (CPU package power read from Intel RAPL registers), and the battery's
-   discharge rate (power of the whole laptop, measured by the battery's own hardware). No wall meter needed.
+   three sources on the same runs: Intel RAPL hardware counters read directly through the Windows Energy
+   Meter Interface (no admin rights needed, checked on our laptop), CodeCarbon, and the battery's discharge
+   rate (whole-laptop power measured by the battery's own hardware). No wall meter needed.
+   LibreHardwareMonitor was dropped: it needs admin rights and a kernel driver, and RAPL is already available
+   through Windows.
 2. **Pareto frontier, not a ranking.** Each architecture is measured at 2-3 sizes. Diminishing returns then
    show up as a curve with a knee, not as an opinion.
 3. **Total development cost.** Hyperparameter search, training, periodic retraining and inference are measured

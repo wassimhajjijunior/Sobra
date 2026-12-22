@@ -1,0 +1,201 @@
+"""Turn campaign results into the tables and figures of the report.
+
+    uv run python -m sobria.analysis results/runs/<campaign>
+Writes <campaign>/summary.csv, frontier.csv, dm_tests.csv, lifecycle.csv and figures/*.png.
+"""
+
+import argparse
+import json
+import logging
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import yaml  # noqa: E402
+from scipy import stats  # noqa: E402
+
+from sobria.metrics import diebold_mariano  # noqa: E402
+from sobria.models.base import load_splits  # noqa: E402
+from sobria.paths import CONFIGS, RUNS_DIR  # noqa: E402
+
+log = logging.getLogger("sobria.analysis")
+
+ENERGY = "train_net_j_pkg"
+
+
+def load_runs(campaign_dir: Path) -> pd.DataFrame:
+    lines = (campaign_dir / "runs.jsonl").read_text().splitlines()
+    df = pd.DataFrame([json.loads(x) for x in lines if x])
+    df["config"] = df["family"] + "-" + df["size"]
+    df["train_j_per_fit"] = df["train_net_j_pkg"] / df["train_calls"]
+    df["train_gross_j_per_fit"] = df["train_gross_j_pkg"] / df["train_calls"]
+    df["train_s_per_fit"] = df["train_duration_s"] / df["train_calls"]
+    df["cc_train_j_per_fit"] = df["train_cc_energy_kwh"] * 3.6e6 / df["train_calls"]
+    for ph in ("infer_test", "infer_day"):
+        n_pred = df[f"{ph}_calls"] * df[f"{ph}_predictions_per_call"]
+        df[f"{ph}_mj_per_pred"] = df[f"{ph}_net_j_pkg"] / n_pred * 1e3
+    df["infer_day_j_per_forecast"] = df["infer_day_net_j_pkg"] / df["infer_day_calls"]
+    return df
+
+
+def ci95(x: pd.Series) -> float:
+    x = x.dropna()
+    if len(x) < 2:
+        return float("nan")
+    return float(stats.t.ppf(0.975, len(x) - 1) * x.std(ddof=1) / np.sqrt(len(x)))
+
+
+def summarize(df: pd.DataFrame) -> pd.DataFrame:
+    metrics = ["train_j_per_fit", "train_gross_j_per_fit", "train_s_per_fit",
+               "cc_train_j_per_fit", "infer_day_j_per_forecast", "infer_test_mj_per_pred",
+               "test_mae_mw", "test_mape_pct", "test_rmse_mw", "test_bias_mw", "n_params",
+               "model_bytes", "train_peak_rss_mb"]
+    rows = []
+    for (family, size, threads, cores), g in df.groupby(["family", "size", "threads", "cores"]):
+        row = {"family": family, "size": size, "config": f"{family}-{size}", "threads": threads,
+               "cores": cores, "n": len(g)}
+        for m in metrics:
+            row[m] = g[m].mean()
+            row[f"{m}_ci95"] = ci95(g[m])
+        row["train_energy_cv"] = g["train_j_per_fit"].std(ddof=1) / g["train_j_per_fit"].mean()
+        rows.append(row)
+    return pd.DataFrame(rows).sort_values("train_j_per_fit").reset_index(drop=True)
+
+
+def pareto_front(summary: pd.DataFrame, energy: str = "train_j_per_fit",
+                 error: str = "test_mae_mw") -> pd.DataFrame:
+    """Configurations not dominated (lower energy AND lower error) by any other one."""
+    s = summary.sort_values(energy)
+    front, best = [], np.inf
+    for _, row in s.iterrows():
+        if row[error] < best:
+            front.append(row)
+            best = row[error]
+    out = pd.DataFrame(front).reset_index(drop=True)
+    out["delta_mae_mw"] = -out[error].diff()
+    out["delta_energy_j"] = out[energy].diff()
+    out["marginal_j_per_mw"] = out["delta_energy_j"] / out["delta_mae_mw"]
+    out["energy_multiple"] = out[energy] / out[energy].shift()
+    return out
+
+
+def kneedle(front: pd.DataFrame, energy: str = "train_j_per_fit",
+            error: str = "test_mae_mw") -> int | None:
+    """Kneedle (Satopaa et al., 2011) on log10(energy) vs error, decreasing convex curve.
+    Returns the index (in `front`) of the knee, i.e. where extra energy stops paying."""
+    if len(front) < 3:
+        return None
+    x = np.log10(np.maximum(front[energy].to_numpy(dtype=float), 1e-9))
+    y = front[error].to_numpy(dtype=float)
+    xn = (x - x.min()) / (x.max() - x.min())
+    yn = (y.max() - y) / (y.max() - y.min())  # accuracy gain, increasing in [0, 1]
+    return int(np.argmax(yn - xn))
+
+
+def dm_along_front(front: pd.DataFrame, df: pd.DataFrame, campaign_dir: Path) -> pd.DataFrame:
+    """Is each frontier step's accuracy gain statistically significant? Uses the seed-0 run."""
+    y = load_splits(("test",))["test"].y
+    preds = {}
+    for cfg in front["config"]:
+        run = df[(df["config"] == cfg) & (df["repetition"] == 0)].iloc[0]
+        with np.load(campaign_dir / "predictions" / f"{run['run_id']}.npz") as npz:
+            preds[cfg] = npz["test"].astype("float64")
+    rows = []
+    cfgs = list(front["config"])
+    for a, b in zip(cfgs[:-1], cfgs[1:], strict=True):
+        r = diebold_mariano(y, preds[a], preds[b])
+        rows.append({"from": a, "to": b, **r, "significant_5pct": r["p_value"] < 0.05})
+    return pd.DataFrame(rows)
+
+
+def lifecycle(summary: pd.DataFrame, hpo: pd.DataFrame | None, years: float = 1.0
+              ) -> pd.DataFrame:
+    """E_total over `years` for several retraining policies (net package energy, kJ)."""
+    rows = []
+    for _, r in summary.iterrows():
+        e_hpo = 0.0
+        if hpo is not None and r["config"] in set(hpo["config"]):
+            e_hpo = float(hpo.loc[hpo["config"] == r["config"], "hpo_net_j_pkg"].iloc[0])
+        for policy, n_retrain in (("yearly", 1), ("monthly", 12), ("weekly", 52), ("daily", 365)):
+            n = n_retrain * years
+            e_train = n * r["train_j_per_fit"]
+            e_infer = 365 * years * r["infer_day_j_per_forecast"]
+            total = e_hpo + e_train + e_infer
+            rows.append({"config": r["config"], "policy": policy, "hpo_kj": e_hpo / 1e3,
+                         "train_kj": e_train / 1e3, "infer_kj": e_infer / 1e3,
+                         "total_kj": total / 1e3,
+                         "dominant": max((("hpo", e_hpo), ("train", e_train),
+                                          ("inference", e_infer)), key=lambda t: t[1])[0]})
+    return pd.DataFrame(rows)
+
+
+def carbon(summary: pd.DataFrame) -> pd.DataFrame:
+    grids = yaml.safe_load((CONFIGS / "carbon.yaml").read_text())["grids"]
+    out = summary[["config", "train_j_per_fit"]].copy()
+    for name, g in grids.items():
+        out[f"train_mg_co2e_{name}"] = out["train_j_per_fit"] / 3.6e6 * g["g_per_kwh"] * 1e3
+    return out
+
+
+def plot_frontier(summary: pd.DataFrame, front: pd.DataFrame, knee: int | None,
+                  path: Path) -> None:
+    fig, ax = plt.subplots(figsize=(8, 5))
+    for family, g in summary.groupby("family"):
+        ax.errorbar(g["train_j_per_fit"], g["test_mae_mw"], xerr=g["train_j_per_fit_ci95"],
+                    yerr=g["test_mae_mw_ci95"], fmt="o", capsize=3, label=family)
+        for _, r in g.iterrows():
+            ax.annotate(r["size"], (r["train_j_per_fit"], r["test_mae_mw"]), fontsize=7,
+                        xytext=(4, 4), textcoords="offset points")
+    ax.plot(front["train_j_per_fit"], front["test_mae_mw"], "k--", lw=1, label="Pareto front")
+    if knee is not None:
+        k = front.iloc[knee]
+        ax.scatter([k["train_j_per_fit"]], [k["test_mae_mw"]], s=250, facecolors="none",
+                   edgecolors="red", lw=2, label=f"knee: {k['config']}")
+    ax.set_xscale("log")
+    ax.set_xlabel("Training energy per fit, net CPU package (J, log scale)")
+    ax.set_ylabel("Test MAE 2023-2024 (MW)")
+    ax.set_title("Accuracy vs training energy (mean ± 95% CI, n runs per point)")
+    ax.grid(True, which="both", alpha=0.3)
+    ax.legend(fontsize=8)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
+def main(campaign_dir: Path) -> None:
+    df = load_runs(campaign_dir)
+    summary = summarize(df)
+    front = pareto_front(summary)
+    knee = kneedle(front)
+    figs = campaign_dir / "figures"
+    figs.mkdir(exist_ok=True)
+    summary.to_csv(campaign_dir / "summary.csv", index=False)
+    front.to_csv(campaign_dir / "frontier.csv", index=False)
+    if len(front) > 1:
+        dm_along_front(front, df, campaign_dir).to_csv(campaign_dir / "dm_tests.csv", index=False)
+    hpo_file = RUNS_DIR / "hpo" / "hpo.jsonl"
+    hpo = None
+    if hpo_file.exists():
+        hpo = pd.DataFrame([json.loads(x) for x in hpo_file.read_text().splitlines() if x])
+        hpo["config"] = hpo["family"] + "-" + hpo["size"]
+    lifecycle(summary, hpo).to_csv(campaign_dir / "lifecycle.csv", index=False)
+    if (CONFIGS / "carbon.yaml").exists():
+        carbon(summary).to_csv(campaign_dir / "carbon.csv", index=False)
+    plot_frontier(summary, front, knee, figs / "frontier_train.png")
+    log.info("summary:\n%s", summary[["config", "n", "train_j_per_fit", "train_energy_cv",
+                                      "infer_day_j_per_forecast", "test_mae_mw"]].to_string())
+    log.info("frontier:\n%s", front[["config", "train_j_per_fit", "test_mae_mw",
+                                     "marginal_j_per_mw", "energy_multiple"]].to_string())
+    if knee is not None:
+        log.info("knee: %s", front.iloc[knee]["config"])
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("campaign_dir", type=Path)
+    main(parser.parse_args().campaign_dir)

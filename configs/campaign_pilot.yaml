@@ -1,0 +1,16 @@
+# Pilot: validates the end-to-end chain (not used for conclusions).
+name: pilot
+idle_s: 20
+min_window_s: 10
+repetitions: 1
+threads: [4]
+cores: [P]
+order_seed: 2026
+pause_between_runs_s: 2
+runs:
+  - family: naive
+    sizes: [d7]
+  - family: ridge
+    sizes: [basic]
+  - family: lgbm
+    sizes: [gb200]

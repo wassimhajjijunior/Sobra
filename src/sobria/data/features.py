@@ -82,6 +82,16 @@ def tabular(m: DayMatrices) -> pd.DataFrame:
     cal_lag7 = m.calendar.iloc[d - 7]
     doy = 2 * np.pi * days.day_of_year.to_numpy() / 365.25
     t_mean = m.temp[d].mean(axis=1)
+    morning = slice(0, CUTOFF_SLOT + 1)
+    known = slot <= CUTOFF_SLOT
+    # Same slot yesterday is only published for morning slots; afternoon slots get D-2 shifted by
+    # the observed morning level change (uses known information only).
+    level_shift = m.load[d - 1, morning].mean(axis=1) - m.load[d - 2, morning].mean(axis=1)
+    load_lag1 = np.where(known, m.load[d - 1], m.load[d - 2] + level_shift[:, None])
+    cal_lag1 = m.calendar.iloc[d - 1]
+    flat = m.load.reshape(-1)
+    end = (d - 1) * SLOTS + CUTOFF_SLOT + 1
+    window = flat[end[:, None] - HISTORY_DAYS * SLOTS + np.arange(HISTORY_DAYS * SLOTS)[None, :]]
 
     cols: dict[str, np.ndarray] = {
         "slot": slot,
@@ -104,12 +114,16 @@ def tabular(m: DayMatrices) -> pd.DataFrame:
         "cdd_d": _rep(np.maximum(0.0, t_mean - 20.0)),
         "temp_lag2": m.temp[d - 2],
         "temp_lag7": m.temp[d - 7],
+        "holiday_lag1": _rep(cal_lag1["is_holiday"].to_numpy()),
+        "load_lag1": load_lag1,
+        "lag1_is_known": known.astype("int16"),
         "load_lag2": m.load[d - 2],
         "load_lag7": m.load[d - 7],
         "load_lag14": m.load[d - 14],
         "load_last_known": _rep(m.load[d - 1, CUTOFF_SLOT]),
-        "load_d1_morning_mean": _rep(m.load[d - 1, : CUTOFF_SLOT + 1].mean(axis=1)),
+        "load_d1_morning_mean": _rep(m.load[d - 1, morning].mean(axis=1)),
         "load_d2_mean": _rep(m.load[d - 2].mean(axis=1)),
+        "load_level_7d": _rep(window.mean(axis=1)),
         "y": m.load[d],
         "naive_d7": m.load[d - 7],
         "rte_j1": m.rte_j1[d],
@@ -118,17 +132,20 @@ def tabular(m: DayMatrices) -> pd.DataFrame:
     frame = pd.DataFrame({k: v.reshape(-1) for k, v in cols.items()})
     frame.insert(0, "day", np.repeat(days.to_numpy(), SLOTS))
     int_cols = ["slot", "dow", "is_holiday", "is_bridge", "is_christmas_period",
-                "holiday_lag2", "holiday_lag7"]
+                "holiday_lag1", "holiday_lag2", "holiday_lag7", "lag1_is_known"]
     frame[int_cols] = frame[int_cols].astype("int16")
     return frame
 
 
 FEATURES: list[str] = [
     "slot", "slot_sin", "slot_cos", "dow", "doy_sin", "doy_cos", "is_holiday", "is_bridge",
-    "is_christmas_period", "holiday_lag2", "holiday_lag7", "temp", "temp_ewm", "temp_mean_d",
-    "temp_min_d", "temp_max_d", "hdd_d", "cdd_d", "temp_lag2", "temp_lag7", "load_lag2",
-    "load_lag7", "load_lag14", "load_last_known", "load_d1_morning_mean", "load_d2_mean",
+    "is_christmas_period", "holiday_lag1", "holiday_lag2", "holiday_lag7", "temp", "temp_ewm",
+    "temp_mean_d", "temp_min_d", "temp_max_d", "hdd_d", "cdd_d", "temp_lag2", "temp_lag7",
+    "load_lag1", "lag1_is_known", "load_lag2", "load_lag7", "load_lag14", "load_last_known",
+    "load_d1_morning_mean", "load_d2_mean", "load_level_7d",
 ]
+LOAD_FEATURES: list[str] = [f for f in FEATURES if f.startswith("load_")]
+LEVEL = "load_level_7d"
 
 
 def sequences(m: DayMatrices) -> dict[str, np.ndarray]:
