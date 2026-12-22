@@ -1,0 +1,23 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.qodo/
+
+# Data is downloaded by scripts and verified by checksums (data/checksums.json is tracked)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Per-run artifacts; aggregated tables in results/ are tracked
+results/runs/
+results/models/
+emissions.csv
+.codecarbon.config
+
+# Private
+.env
+.env.*
