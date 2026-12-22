@@ -143,30 +143,103 @@ def carbon(summary: pd.DataFrame) -> pd.DataFrame:
 
 
 def plot_frontier(summary: pd.DataFrame, front: pd.DataFrame, knee: int | None,
-                  path: Path, references: dict[str, float]) -> None:
+                  path: Path, references: dict[str, float], energy: str = "train_j_per_fit",
+                  xlabel: str = "Training energy per fit, net CPU package (J, log scale)",
+                  title: str = "Accuracy vs training energy (mean ± 95% CI)") -> None:
     fig, ax = plt.subplots(figsize=(8, 5))
     for (name, mae), style in zip(references.items(), (":", "-."), strict=False):
         ax.axhline(mae, color="grey", ls=style, lw=1, label=f"{name} (reference)")
     for family, g in summary.groupby("family"):
-        ax.errorbar(g["train_j_per_fit"], g["test_mae_mw"], xerr=g["train_j_per_fit_ci95"],
+        ax.errorbar(g[energy], g["test_mae_mw"], xerr=g[f"{energy}_ci95"],
                     yerr=g["test_mae_mw_ci95"], fmt="o", capsize=3, label=family)
         for _, r in g.iterrows():
-            ax.annotate(r["size"], (r["train_j_per_fit"], r["test_mae_mw"]), fontsize=7,
+            ax.annotate(r["size"], (r[energy], r["test_mae_mw"]), fontsize=7,
                         xytext=(4, 4), textcoords="offset points")
-    ax.plot(front["train_j_per_fit"], front["test_mae_mw"], "k--", lw=1, label="Pareto front")
+    ax.plot(front[energy], front["test_mae_mw"], "k--", lw=1, label="Pareto front")
     if knee is not None:
         k = front.iloc[knee]
-        ax.scatter([k["train_j_per_fit"]], [k["test_mae_mw"]], s=250, facecolors="none",
+        ax.scatter([k[energy]], [k["test_mae_mw"]], s=250, facecolors="none",
                    edgecolors="red", lw=2, label=f"knee: {k['config']}")
     ax.set_xscale("log")
-    ax.set_xlabel("Training energy per fit, net CPU package (J, log scale)")
+    ax.set_xlabel(xlabel)
     ax.set_ylabel("Test MAE 2023-2024 (MW)")
-    ax.set_title("Accuracy vs training energy (mean ± 95% CI, n runs per point)")
+    ax.set_title(title)
     ax.grid(True, which="both", alpha=0.3)
     ax.legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
+
+
+def measurement_bias(df: pd.DataFrame) -> pd.DataFrame:
+    """CodeCarbon vs RAPL on the same training phases: does CodeCarbon's CPU part match the
+    package counter, and how much of its total is its RAM model? (brief: control of bias)."""
+    out = df.assign(
+        cc_cpu_j=df["train_cc_cpu_energy_kwh"] * 3.6e6,
+        cc_ram_j=df["train_cc_ram_energy_kwh"] * 3.6e6,
+        cc_total_j=df["train_cc_energy_kwh"] * 3.6e6,
+    )
+    out["cc_cpu_over_rapl"] = out["cc_cpu_j"] / out["train_gross_j_pkg"]
+    out["cc_ram_share"] = out["cc_ram_j"] / out["cc_total_j"]
+    out["cc_total_over_rapl_net"] = out["cc_total_j"] / out["train_net_j_pkg"]
+    cols = ["cc_cpu_over_rapl", "cc_ram_share", "cc_total_over_rapl_net"]
+    return out.groupby("config")[cols].mean().reset_index()
+
+
+def load_hpo() -> pd.DataFrame | None:
+    hpo_file = RUNS_DIR / "hpo" / "hpo.jsonl"
+    if not hpo_file.exists():
+        return None
+    hpo = pd.DataFrame([json.loads(x) for x in hpo_file.read_text().splitlines() if x])
+    hpo["config"] = hpo["family"] + "-" + hpo["size"]
+    hpo["n_pruned"] = hpo["trial_states"].map(lambda s: sum(x == "PRUNED" for x in s))
+    return hpo
+
+
+def hpo_vs_training(summary: pd.DataFrame, hpo: pd.DataFrame) -> pd.DataFrame:
+    """Hypothesis H3: the hyperparameter search costs more than the final training."""
+    merged = summary[["config", "train_j_per_fit"]].merge(
+        hpo[["config", "hpo_net_j_pkg", "hpo_duration_s", "n_trials", "n_pruned"]], on="config")
+    merged["hpo_over_final_fit"] = merged["hpo_net_j_pkg"] / merged["train_j_per_fit"]
+    return merged.sort_values("train_j_per_fit")
+
+
+def calibration_fit(path: Path = RUNS_DIR / "calibration" / "battery.jsonl"
+                    ) -> dict[str, float] | None:
+    """P_battery = a + b * P_pkg on battery-powered calibration runs."""
+    if not path.exists():
+        return None
+    rows = [json.loads(x) for x in path.read_text().splitlines() if x]
+    rows = [r for r in rows if r.get("battery_mean_power_w") is not None]
+    if len(rows) < 3:
+        return None
+    x = np.array([r["pkg_w"] for r in rows])
+    y = np.array([r["battery_mean_power_w"] for r in rows])
+    fit = stats.linregress(x, y)
+    return {"intercept_w": float(fit.intercept), "slope": float(fit.slope),
+            "r2": float(fit.rvalue**2), "slope_stderr": float(fit.stderr), "n": len(rows)}
+
+
+def latex_table(df: pd.DataFrame, columns: dict[str, str], path: Path, caption: str,
+                label: str, fmt: dict[str, str] | None = None) -> None:
+    """Minimal booktabs table (no extra dependency). `columns`: source column -> header."""
+    fmt = fmt or {}
+    lines = [r"\begin{table}[ht]", r"\centering", r"\small",
+             r"\begin{tabular}{l" + "r" * (len(columns) - 1) + "}", r"\toprule",
+             " & ".join(columns.values()) + r" \\", r"\midrule"]
+    for _, row in df.iterrows():
+        cells = []
+        for col in columns:
+            v = row[col]
+            if isinstance(v, float | np.floating):
+                cells.append("--" if np.isnan(v) else format(v, fmt.get(col, ",.1f"))
+                             .replace(",", "\\,"))
+            else:
+                cells.append(str(v).replace("_", r"\_"))
+        lines.append(" & ".join(cells) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}", rf"\caption{{{caption}}}",
+              rf"\label{{{label}}}", r"\end{table}"]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main(campaign_dir: Path) -> None:
@@ -185,15 +258,34 @@ def main(campaign_dir: Path) -> None:
     front.to_csv(campaign_dir / "frontier.csv", index=False)
     if len(front) > 1:
         dm_along_front(front, df, campaign_dir).to_csv(campaign_dir / "dm_tests.csv", index=False)
-    hpo_file = RUNS_DIR / "hpo" / "hpo.jsonl"
-    hpo = None
-    if hpo_file.exists():
-        hpo = pd.DataFrame([json.loads(x) for x in hpo_file.read_text().splitlines() if x])
-        hpo["config"] = hpo["family"] + "-" + hpo["size"]
+    hpo = load_hpo()
     lifecycle(summary, hpo).to_csv(campaign_dir / "lifecycle.csv", index=False)
+    measurement_bias(df).to_csv(campaign_dir / "measurement_bias.csv", index=False)
+    if hpo is not None:
+        hpo_vs_training(summary, hpo).to_csv(campaign_dir / "hpo_vs_training.csv", index=False)
+    calib = calibration_fit()
+    if calib is not None:
+        (campaign_dir / "battery_calibration.json").write_text(json.dumps(calib, indent=2))
     if (CONFIGS / "carbon.yaml").exists():
         carbon(summary).to_csv(campaign_dir / "carbon.csv", index=False)
     plot_frontier(summary, front, knee, figs / "frontier_train.png", references)
+    front_inf = pareto_front(summary, energy="infer_day_j_per_forecast")
+    plot_frontier(summary, front_inf, kneedle(front_inf, energy="infer_day_j_per_forecast"),
+                  figs / "frontier_inference.png", references, energy="infer_day_j_per_forecast",
+                  xlabel="Inference energy per daily forecast (48 values), net CPU package "
+                         "(J, log scale)",
+                  title="Accuracy vs inference energy (mean ± 95% CI)")
+    tables = campaign_dir / "tables"
+    tables.mkdir(exist_ok=True)
+    latex_table(summary.sort_values("train_j_per_fit"), {
+        "config": "Modèle", "n_params": "Paramètres", "train_j_per_fit": "E. entraînement (J)",
+        "train_s_per_fit": "Durée (s)", "infer_day_j_per_forecast": "E. prévision/jour (J)",
+        "test_mae_mw": "MAE test (MW)", "test_mape_pct": "MAPE (\\%)"},
+        tables / "summary.tex",
+        "Précision et énergie par configuration (moyenne sur $n$ répétitions).",
+        "tab:summary", fmt={"n_params": ",.0f", "infer_day_j_per_forecast": ".4f",
+                            "test_mape_pct": ".2f", "train_j_per_fit": ",.2f",
+                            "train_s_per_fit": ",.2f", "test_mae_mw": ",.0f"})
     log.info("summary:\n%s", summary[["config", "n", "train_j_per_fit", "train_energy_cv",
                                       "infer_day_j_per_forecast", "test_mae_mw"]].to_string())
     log.info("frontier:\n%s", front[["config", "train_j_per_fit", "test_mae_mw",

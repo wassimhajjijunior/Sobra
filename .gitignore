@@ -21,3 +21,12 @@ emissions.csv
 # Private
 .env
 .env.*
+
+# LaTeX build artifacts
+report/**/*.aux
+report/*.log
+report/*.blg
+report/*.bbl
+report/*.out
+report/*.toc
+report/*.pdf

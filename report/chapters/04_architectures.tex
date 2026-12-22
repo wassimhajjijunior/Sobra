@@ -1,0 +1,25 @@
+\chapter{Architectures comparées}
+% Responsable : Oussema Harrabi -- relecture : Wassim Hajji (~5 pages)
+% Source : src/sobria/models/ (registry.py, classical.py, neural.py)
+
+\section{Principe : une échelle de complexité croissante}
+\afaire{5 familles conformes aux exemples de la fiche (régression, arbre de décision, gradient boosting,
+réseau peu profond, réseau profond), chacune à 2-3 tailles pour tracer une frontière plutôt que 5
+points ; plus deux références sans entraînement (naïf J-7, prévision officielle RTE).}
+
+\section{Description des familles}
+\afaire{Pour chaque famille : principe, entrées, tailles, nombre de paramètres (table générée
+\texttt{results/runs/main/tables/summary.tex}).
+\begin{itemize}
+\item Ridge : \texttt{basic} (variables standardisées), \texttt{rich} (+ calendrier one-hot et
+interactions créneau $\times$ température/décalages).
+\item Arbre / forêt aléatoire : arbre unique, 100 et 500 arbres.
+\item LightGBM : 200, 1000, 3000 itérations.
+\item MLP : 1 couche de 64, 2 couches de 256, 2 couches de 1024 neurones.
+\item Transformer de type PatchTST : 7 jetons journaliers + 1 jeton pour le jour J, normalisation
+par échantillon ; environ 43~k, 0,67~M et 4,9~M paramètres.
+\end{itemize}}
+
+\section{Règles d'entraînement communes}
+\afaire{Même budget de recherche d'hyperparamètres (20 essais Optuna TPE par famille × taille, élagage
+médian pour les réseaux), arrêt précoce sur la validation, 5 graines, mêmes threads et cœurs.}

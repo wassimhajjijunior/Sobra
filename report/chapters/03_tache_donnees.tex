@@ -1,0 +1,30 @@
+\chapter{Tâche de référence et données}
+% Responsable : Oussema Harrabi -- relecture : Wassim Hajji (~5 pages)
+% Source des faits : docs/protocol.md §8, docs/decisions.md, src/sobria/data/
+
+\section{Choix de la tâche}
+\afaire{Prévision J-1 de la consommation électrique nationale française au pas demi-horaire : à J-1 12h00,
+prévoir les 48 valeurs du jour J. Pourquoi : tâche opérationnelle réelle (RTE la réalise chaque jour),
+jeu de données cité dans la fiche (RTE éCO2mix), 15 ans d'historique, forte dépendance à la
+température, et une prévision officielle (J-1 RTE) disponible comme référence.}
+
+\section{Données}
+\afaire{RTE éCO2mix national (données définitives et consolidées), 01/2012 -- 10/2026, consommation,
+prévision J-1 RTE, intensité CO$_2$ ; via l'API ODRÉ. Température à 2 m ERA5 (Copernicus) pour 10
+grandes villes, moyenne pondérée par la population. Instantané figé et vérifié par empreintes SHA-256.}
+
+\section{Préparation}
+\afaire{Grille en heure locale à 48 créneaux par jour ; changement d'heure (printemps : 2 créneaux
+interpolés ; automne : heure dupliquée moyennée) ; 30 horodatages dupliqués et 16 petits trous traités.}
+
+\section{Ensemble d'information et équité entre modèles}
+\afaire{Dernière consommation connue : J-1 11h00-11h30. Température de J : ERA5 observée (hypothèse de
+prévision parfaite, identique pour tous). Deux vues des mêmes données : tabulaire (une ligne par
+demi-heure) et séquentielle (7 jours d'historique). Tests automatisés d'absence de fuite
+(\texttt{tests/test\_features.py}). Deux corrections d'équité trouvées en phase de test (docs/decisions.md
+n°9 et 10) : même information pour tous (J-1 matin) et même normalisation par le niveau des 7
+derniers jours (sans elle, biais de +761~MW des arbres sur 2023-2024).}
+
+\section{Découpage temporel}
+\afaire{Entraînement 2012-2021, validation 2022, test 2023-2024 (après le plan de sobriété énergétique
+français : baisse de la demande, test de robustesse), réserve 2025-2026.}
