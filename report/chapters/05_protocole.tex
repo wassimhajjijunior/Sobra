@@ -1,0 +1,33 @@
+\chapter{Protocole de mesure}
+% Responsable : Wassim Hajji -- relecture : Oussema Harrabi (~6-8 pages)
+% Livrable 2 de la fiche. Source : docs/protocol.md (figé : tag protocol-v1.0)
+
+\section{Banc de mesure}
+\afaire{Matériel et logiciel (Lenovo 83A1, i5-13420H hybride 4P+4E, 15,7~Go, Windows 11, CPU
+uniquement) ; empreinte matérielle/logicielle enregistrée à chaque mesure (annexe). Point de
+vigilance « IA responsable » de la fiche : une seule machine, aucune comparaison entre matériels.}
+
+\section{Sources d'énergie}
+\afaire{RAPL via l'Energy Meter Interface de Windows (sans droits administrateur ; canaux PKG, PP0,
+PP1, DRAM ; DRAM non renseigné sur ce portable) = source principale. CodeCarbon 3.3.3 (comparaison
+avec l'outil de référence). Jauge de batterie (système complet, calibration).}
+
+\section{Contrôle des biais}
+\afaire{Processus neuf par mesure ; threads fixés ; épinglage sur les P-cores ; ordre aléatoire et
+entrelacé ; refroidissement avant chaque phase ; ligne de base au repos mesurée avec tous les
+observateurs actifs ; fenêtre minimale de 30~s (répétition des phases courtes) ; secteur, mises à
+jour suspendues, nuit sans utilisation.}
+
+\section{Déroulement d'une mesure}
+\afaire{Schéma : repos → entraînement → refroidissement → inférence (jeu de test) → refroidissement →
+inférence (une journée). Énergie nette $E_{net} = E_{brute} - P_{repos} \times durée$.}
+
+\section{Validation du protocole (pilote)}
+\afaire{Résultats du 22/12/2026 : CodeCarbon CPU = RAPL à 0,3~\% près ; modèle RAM de CodeCarbon
+≈ 10~W constant (≈ 75~\% de son total au repos) ; phase témoin « sommeil » à +2,35~J dans le plancher
+de bruit de ±5~J ; bruit au repos σ ≈ 0,17~W. Ajouter la calibration batterie (droite
+$P_{batterie} = a + b \cdot P_{package}$, \texttt{battery\_calibration.json}).}
+
+\section{Répétitions et statistiques}
+\afaire{5 répétitions, moyenne ± IC 95~\% (Student), CV < 10~\% ; MAE, RMSE, MAPE, biais ;
+test de Diebold-Mariano (pertes journalières, Newey-West lag 7, correction HLN).}

@@ -1,0 +1,57 @@
+% SobrIA, rapport final. Compilation : tectonic main.tex  (ou pdflatex + bibtex sur Overleaf)
+\documentclass[11pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage[numbers]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\sisetup{locale = FR}
+\graphicspath{{figures/}{../results/runs/main/figures/}{../results/runs/pilot/figures/}}
+
+% Marqueur de travail : à supprimer avant le rendu (vérifier avec une recherche de "\afaire").
+\newcommand{\afaire}[1]{\par\noindent\fcolorbox{red}{red!5}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textbf{À rédiger :} #1}}\par}
+
+\title{\textbf{SobrIA}\\[0.3em]
+\large Sobriété énergétique des modèles d'IA prédictifs appliqués aux données climatiques}
+\author{Wassim Hajji \and Oussema Harrabi\\[1em]
+\small Encadrants académiques : Mohamed Ayadi, Nejib Boubaker (SUP'COM)\\
+\small Encadrante entreprise : Soumaya Bouchemi (AIVRA / Get Wireless)\\[0.5em]
+\small Projet tutoré INDP3 -- option SIA -- Département MASC}
+\date{Janvier 2027}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\afaire{Résumé (10-12 lignes, à écrire en dernier) : contexte, question, méthode (5 architectures,
+protocole RAPL), 2-3 résultats chiffrés clés (coude de la frontière, coût de la recherche
+d'hyperparamètres, biais de CodeCarbon), recommandation principale du guide.}
+\end{abstract}
+
+\tableofcontents
+
+\include{chapters/01_introduction}
+\include{chapters/02_etat_de_lart}
+\include{chapters/03_tache_donnees}
+\include{chapters/04_architectures}
+\include{chapters/05_protocole}
+\include{chapters/06_resultats}
+\include{chapters/07_guide}
+\include{chapters/08_discussion}
+\include{chapters/09_conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\include{chapters/annexes}
+
+\end{document}

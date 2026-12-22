@@ -1,0 +1,45 @@
+\chapter{État de l'art}
+% Responsable : Oussema Harrabi -- relecture : Wassim Hajji (~10-12 pages)
+% Livrable 1 de la fiche : « Rapport d'état de l'art sur la sobriété par design en apprentissage automatique »
+% Chaque référence doit être vérifiée (DOI, année, lieu) avant d'être citée.
+
+\section{L'empreinte énergétique de l'apprentissage automatique}
+\afaire{Ordres de grandeur et prise de conscience : \citet{strubell2019energy} (coût de l'entraînement
+en NLP), \citet{schwartz2020green} (Green AI vs Red AI, rapporter l'efficacité),
+\citet{patterson2022carbon}, \citet{wu2022sustainable}. Distinguer énergie (kWh) et émissions
+(gCO$_2$e = énergie × intensité carbone du réseau, \citet{lacoste2019quantifying}).}
+
+\section{Entraînement et inférence : deux postes de consommation}
+\afaire{L'entraînement est ponctuel mais coûteux ; l'inférence est répétée et peut dominer sur la durée
+de vie (\citet{luccioni2024power}, \citet{wu2022sustainable}). Introduire la notion de cycle de vie
+(recherche d'hyperparamètres, entraînement, réentraînements, inférence) et l'empreinte matérielle
+(fabrication) que nous ne mesurons pas (\citet{luccioni2023bloom}).}
+
+\section{Méthodes de mesure de l'énergie}
+\subsection{Mesure matérielle}
+\afaire{Wattmètres externes (référence physique, système complet) ; compteurs embarqués : Intel/AMD RAPL
+(domaines package, cœurs, DRAM ; précision et limites, \citet{khan2018rapl}), NVML pour les GPU.}
+\subsection{Estimation logicielle}
+\afaire{Modèles fondés sur le TDP ou la charge CPU, calculateurs a posteriori (\citet{lannelongue2021green},
+\citet{lacoste2019quantifying}). Avantages (aucun matériel) et biais.}
+\subsection{Outils}
+\afaire{Tableau comparatif : CodeCarbon, Carbontracker, experiment-impact-tracker
+(\citet{henderson2020towards}), eco2AI, Scaphandre, Zeus, PowerJoular : source de mesure, OS supportés,
+granularité, CPU/GPU/RAM. Résultat clé : les outils logiciels divergent entre eux et avec un
+wattmètre (\citet{jay2023experimental}, \citet{bouza2023estimate}) ; d'où notre contrôle des biais.}
+
+\section{Sobriété par design en apprentissage automatique}
+\afaire{Définition ; leviers : choix du modèle, taille des données, arrêt précoce, élagage de la recherche
+d'hyperparamètres, précision réduite/quantification, fréquence de réentraînement, localisation du
+calcul. Cadres : AFNOR Spec 2314 (IA frugale, 2024), Software Carbon Intensity (ISO/IEC 21031:2024),
+revue systématique \citet{verdecchia2023systematic}.}
+
+\section{« Plus gros modèle = meilleure prédiction » ? Le cas de la prévision}
+\afaire{Prévision de charge électrique (\citet{hong2016probabilistic}) ; compétition M5 gagnée par du
+gradient boosting (\citet{makridakis2022m5}) ; modèles linéaires simples compétitifs avec les
+Transformers en séries temporelles (\citet{zeng2023transformers}) ; arbres vs apprentissage profond sur
+données tabulaires (\citet{grinsztajn2022tree}) ; IA pour le climat (\citet{rolnick2022tackling}).}
+
+\section{Synthèse et positionnement}
+\afaire{Ce qui manque : comparaisons énergie/précision chiffrées et reproductibles sur des tâches
+climat/énergie, avec contrôle explicite des biais de mesure. Notre positionnement.}

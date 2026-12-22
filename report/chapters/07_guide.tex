@@ -1,0 +1,29 @@
+\chapter{Guide pratique de sobriété par design}
+% Responsable : Oussema Harrabi (chiffres : Wassim Hajji) (~4-5 pages)
+% Livrable 4 de la fiche. Critère d'évaluation : « caractère actionnable et honnête ».
+% Règle : chaque recommandation cite la mesure qui la justifie, et ses limites.
+
+\section{Public et périmètre}
+\afaire{Data scientists travaillant sur des données climatiques/énergétiques ; validité des chiffres
+(un banc CPU, une tâche) ; ce qui se transfère : la méthode et les rapports entre modèles.}
+
+\section{Arbre de décision : par quel modèle commencer ?}
+\afaire{Schéma : référence naïve → linéaire → gradient boosting → réseau seulement si le gain mesuré
+est significatif et justifie le facteur d'énergie (seuil issu du coude).}
+
+\section{Recommandations}
+\afaire{10 à 12 règles, format « règle — preuve chiffrée — limite ». Pistes déjà étayées :
+\begin{enumerate}
+\item Toujours mesurer une référence naïve et un modèle simple avant tout modèle profond.
+\item Soigner la préparation des données avant d'agrandir le modèle (normalisation par le niveau :
+LightGBM 1~108 → 873~MW, sans coût de calcul).
+\item Mesurer l'énergie avec les compteurs matériels et ne pas comparer des totaux CodeCarbon pour des
+modèles légers (modèle RAM constant).
+\item Compter la recherche d'hyperparamètres ; élaguer les essais.
+\item Choisir la fréquence de réentraînement en connaissance de cause (cycle de vie).
+\item Le lieu de calcul pèse sur le CO$_2$ autant ou plus que le choix du modèle.
+\item Documenter le matériel et la méthode (fiche de mesure type en annexe).
+\end{enumerate}}
+
+\section{Fiche récapitulative}
+\afaire{Version d'une page, réutilisable par d'autres équipes (annexe).}

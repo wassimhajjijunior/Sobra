@@ -1,0 +1,34 @@
+\chapter{Résultats et analyse du compromis performance/empreinte}
+% Responsable : Wassim Hajji -- relecture : Oussema Harrabi (~8-10 pages)
+% Livrable 3 de la fiche. Tous les chiffres viennent de results/runs/main/ (notebooks/analysis.ipynb)
+
+\section{Précision prédictive}
+\afaire{Table des MAE/MAPE sur 2023-2024 avec références naïve et RTE (rappeler l'avantage de la
+température parfaite).}
+
+\section{Énergie d'entraînement et d'inférence}
+\afaire{Insérer \texttt{results/runs/main/tables/summary.tex}. Commenter les ordres de grandeur
+(écarts entre familles en facteurs de 10) et la répétabilité (CV).}
+
+\section{Frontière de Pareto et point de rendement décroissant}
+% \begin{figure}[ht]\centering\includegraphics[width=\linewidth]{frontier_train.png}
+% \caption{Précision vs énergie d'entraînement.}\label{fig:frontier}\end{figure}
+\afaire{Figure \texttt{frontier\_train.png} ; coude (Kneedle) ; coût marginal en J par MW gagné ; facteur
+d'énergie entre points successifs ; tests de Diebold-Mariano le long de la frontière. Répondre
+explicitement à la question de la fiche : à partir de quel niveau de complexité le gain ne justifie
+plus le surcoût ?}
+
+\section{Inférence}
+\afaire{Figure \texttt{frontier\_inference.png} ; énergie par prévision journalière ; pour les petits
+modèles, le coût est dominé par la préparation des données (pandas) plutôt que par le calcul.}
+
+\section{Coût de la recherche d'hyperparamètres}
+\afaire{Table \texttt{hpo\_vs\_training.csv} (hypothèse H3) ; effet de l'élagage (essais élagués).}
+
+\section{Cycle de vie et équivalent CO$_2$}
+\afaire{\texttt{lifecycle.csv} : terme dominant selon la politique de réentraînement ;
+\texttt{carbon.csv} : Tunisie (≈ 483~g/kWh) vs France (24,3~g/kWh) vs UE (213~g/kWh).}
+
+\section{Biais de mesure}
+\afaire{\texttt{measurement\_bias.csv} : rapport total CodeCarbon / énergie nette RAPL (1,4 à 2,0 au
+pilote) ; conséquence pour la comparaison de modèles légers.}
