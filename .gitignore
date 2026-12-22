@@ -13,7 +13,8 @@ data/processed/*
 !data/processed/.gitkeep
 
 # Per-run artifacts; aggregated tables in results/ are tracked
-results/runs/
+results/runs/*/predictions/
+results/runs/*/*.json.tmp
 results/models/
 emissions.csv
 .codecarbon.config
