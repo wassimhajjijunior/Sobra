@@ -6,10 +6,9 @@ __pycache__/
 .ipynb_checkpoints/
 .qodo/
 
-# Data is downloaded by scripts and verified by checksums (data/checksums.json is tracked)
-data/raw/*
+# Raw data snapshot (22/12/2026) is tracked so every machine uses identical data (checked by
+# data/checksums.json; RTE revises consolidated data over time). Processed data is regenerated.
 data/processed/*
-!data/raw/.gitkeep
 !data/processed/.gitkeep
 
 # Per-run artifacts; aggregated tables in results/ are tracked

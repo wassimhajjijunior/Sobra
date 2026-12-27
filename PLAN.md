@@ -1,4 +1,4 @@
-# SobrIA: project plan (v2, 2026-12-22)
+# SobrIA: project plan (v3, 2026-12-27)
 
 **Team:** Wassim Hajji · Oussema Harrabi
 **Deadlines:** final report **Wednesday 06/01/2027** · defense in front of the jury **Monday 18/01/2027**
@@ -7,6 +7,12 @@ evaluation criteria). Anything beyond it is marked **[optional]** and done only 
 core is finished.
 
 Detailed protocol: `docs/protocol.md` · design decisions: `docs/decisions.md` · status: `PROGRESS.md`.
+
+**v3 change (27/12):** the measurement night of 22/12 did not run. The code is finished and handed
+over: the measurements run on **Oussema's laptop** in **one night** (compact profile), started with one
+command (`scripts/run_all.ps1`, instructions in `HANDOVER.md`). The report numbers fill in
+automatically from the results (`\val{}` macros). Chapter drafts are written before the results
+arrive; the dates in §3-4 replace those of v2.
 
 ---
 
@@ -20,14 +26,14 @@ Detailed protocol: `docs/protocol.md` · design decisions: `docs/decisions.md` �
 | Critically question "bigger model = better prediction" | Frontier, knee, significance tests, critical discussion (ch. 6, 8) |
 
 ### Work required
-| # | Brief | Status 22/12 | What remains |
+| # | Brief | Status 27/12 | What remains |
 |---|---|---|---|
-| 1 | State of the art: energy measurement (training/inference), sobriety by design | Reading list ready (§7) | Write the chapter (Oussema) |
+| 1 | State of the art: energy measurement (training/inference), sobriety by design | Reading list (§7), chapter outline in `report/` | Draft, then finish and verify each reference (Oussema) |
 | 2 | Reference task from subjects 6-9 *or an equivalent climate/energy dataset* | **Done**: RTE éCO2mix load forecasting (dataset named in the brief) + ERA5 temperature | Describe it in the report |
 | 3 | 4-5 architectures of increasing complexity (regression, tree, boosting, shallow NN, deep NN) | **Done**: Ridge, decision tree/random forest, LightGBM, MLP, Transformer | n/a |
-| 4 | Rigorous protocol: training energy, inference energy, accuracy | **Done**, pilot validated | Battery calibration, freeze protocol v1.0 |
-| 5 | Performance/footprint ratio, point of diminishing returns | Analysis code ready | Run the campaigns, interpret the results |
-| 6 | Practical guide for data scientists on climate data | n/a | Write it with the measured numbers |
+| 4 | Rigorous protocol: training energy, inference energy, accuracy | **Done**: pilot validated, preflight check and one-command night ready | Run the night, battery calibration, freeze protocol v1.0 |
+| 5 | Performance/footprint ratio, point of diminishing returns | **Done** (code): frontier, knee, tests, lifecycle; report numbers generated automatically | Run the campaign, interpret the results |
+| 6 | Practical guide for data scientists on climate data | Outline in `report/chapters/07_guide.tex` | Write it with the measured numbers |
 
 ### Other requirements of the brief
 | Requirement | How |
@@ -41,10 +47,10 @@ Detailed protocol: `docs/protocol.md` · design decisions: `docs/decisions.md` �
 | Item | Decision |
 |---|---|
 | Battery calibration (20 min) | **Kept**: it answers "contrôle des biais de mesure" (criterion 1) |
-| Hyperparameter search energy (Night 1) | **Kept**: needed for a fair comparison anyway; it is part of the training energy |
+| Hyperparameter search energy (first half of the night) | **Kept**: needed for a fair comparison anyway; it is part of the training energy |
 | CO2 conversion (Tunisia / France / EU) | **Kept, short**: "empreinte" in the title; a simple conversion of measured kWh |
 | Lifecycle (training + retraining + inference over 1 year) | **Kept**: computed from the measured numbers, no extra runs; it combines training and inference energy (work item 4) |
-| P-core / E-core / thread ablation (Night 3) | **[optional]** |
+| P-core / E-core / thread ablation (second night) | **[optional]** |
 | Temperature-forecast-noise scenario, data-size curves, quantization | **[optional]** |
 | Interactive demo for the defense | **[optional]** |
 
@@ -63,18 +69,18 @@ Report language: **French** (assumed, as the brief is in French).
 
 ---
 
-## 3. Calendar (22/12/2026 → 18/01/2027)
-The brief's 12-week planning is compressed into the real time available. Measurement nights need
-**Wassim's laptop, plugged in and untouched**.
+## 3. Calendar (27/12/2026 → 18/01/2027)
+The brief's 12-week planning is compressed into the real time available. The measurement night
+needs **Oussema's laptop, plugged in and untouched**; it must pass the preflight check first.
 
 | Date | Milestone |
 |---|---|
-| Tue 22/12 (night) | **Night 1**: hyperparameter search |
-| Wed 23/12 | HPO checked · battery calibration · **protocol frozen (`protocol-v1.0`)** · **Night 2**: main campaign |
-| Thu 24/12 | Results checked, analysis run → **numbers frozen** |
-| Sun 27/12 | State-of-the-art draft v1 |
-| Wed 30/12 | All chapters drafted |
-| Sat 02/01 | Full report assembled (v1) |
+| Sun 27/12 - Tue 29/12 | Handover tools done; chapter drafts written with `\val{}` placeholders |
+| Mon 28/12 - Tue 29/12 | Oussema: install, tests, **preflight GO** |
+| Tue 29/12 (night) | **Measurement night** (compact profile). Backup: Wed 30/12 |
+| Wed 30/12 | Battery calibration (20 min) · results pushed · **protocol frozen (`protocol-v1.0`)** |
+| Thu 31/12 | Results checked, analysis run → **numbers frozen** |
+| Sat 02/01 | Full report assembled (v1), every `\val{}` resolved |
 | Mon 04/01 | Cross-review done, corrections in progress |
 | Tue 05/01 | Final proofreading, PDF |
 | **Wed 06/01** | **Report submitted** |
@@ -88,39 +94,36 @@ The brief's 12-week planning is compressed into the real time available. Measure
 
 ## 4. Two-person work plan
 
-### Wassim Hajji: bench, measurement and results
-Owns: the machine, the campaigns, the protocol, the numbers. Report chapters 5 and 6.
+### Wassim Hajji: protocol, results and their defense
+Owns: the protocol, the reading of the numbers, report chapters 5 and 6.
 
 | Date | Tasks | Done when |
 |---|---|---|
-| Tue 22/12 | Evening: close apps, Wi-Fi off, pause Windows Update, charger on → `scripts\overnight.ps1 -Night 1` | Night started |
-| Wed 23/12 | Morning: check `results/runs/night1.log` and `configs/best_params.yaml` (send them to Claude to review). Battery calibration (charger unplugged, ≥ 60%): `uv run python scripts/battery_calibration.py`. Tag `protocol-v1.0`. Evening: `-Night 2` | best_params.yaml exists; calibration fit printed; Night 2 started |
-| Thu 24/12 | Check `results/runs/main/` (75 runs, no failures, CV of energy < 10%); run `sobria.analysis`; build `notebooks/analysis.ipynb` (comparison tables and figures). [optional] Night 3 | Figures + tables frozen, shared with Oussema |
-| Fri 25/12 - Sun 27/12 | Write **ch. 5 Protocol** (bench, sources, controls, run procedure, net energy, noise floor, repetitions, statistics, pilot findings: CodeCarbon RAM model, idle with observers) | Ch. 5 draft |
-| Mon 28/12 - Tue 29/12 | Write **ch. 6 Results**: accuracy table, training/inference energy table, Pareto frontier, knee, marginal cost (J per MW), significance tests, hyperparameter-search cost, lifecycle, CO2 | Ch. 6 draft |
-| Wed 30/12 | Give Oussema the numbers for the guide; review ch. 2 (state of the art) | Guide numbers sent; ch. 2 comments |
-| Sat 02/01 - Mon 04/01 | Review ch. 3, 4, 7; fix own chapters after Oussema's review; write ch. 8 (with Oussema) | Comments resolved |
-| Tue 05/01 | Final check of every number in the report against `results/` | Every number traceable |
+| Sun 27/12 - Tue 29/12 | Read the drafts of ch. 5 and 6; make sure you can explain every step of the protocol (`docs/protocol.md`) | Can explain the protocol without notes |
+| Wed 30/12 - Thu 31/12 | Check `results/runs/main/` (48 runs, no failures, CV of energy < 10%), the analysis and the notebook; send them to Claude for review | Numbers frozen |
+| Fri 01/01 - Sat 02/01 | Finish **ch. 5 Protocol** and **ch. 6 Results** from the drafts and the real numbers | Ch. 5, 6 final |
+| Sat 02/01 - Mon 04/01 | Review ch. 2, 3, 4, 7; fix own chapters after Oussema's review; ch. 8 with Oussema | Comments resolved |
+| Tue 05/01 | Final check: every number in the PDF comes from `numbers.tex` (no red `??` left) | Every number traceable |
 | 07/01 - 09/01 | Slides: protocol, results, knee, lifecycle (beats 4-6) | Slides drafted |
-| 10/01 - 17/01 | Rehearsals; prepare answers on the measurement questions (why RAPL, why idle subtraction, why CPU only, noise floor, CodeCarbon limits) | Q&A bank of 15+ questions |
+| 10/01 - 17/01 | Rehearsals; answers on measurement questions (why RAPL, why idle subtraction, why CPU only, noise floor, CodeCarbon limits, background load) | Q&A bank of 15+ questions |
 
-### Oussema Harrabi: state of the art, task and models, guide, report assembly
-Owns: the literature, the description of the task and models, the guide, the LaTeX document.
-Report chapters 2, 3, 4, 7.
+### Oussema Harrabi: the bench night, state of the art, guide, report assembly
+Owns: running the measurements on his laptop, the literature, the task and models, the guide,
+the LaTeX document. Report chapters 2, 3, 4, 7.
 
 | Date | Tasks | Done when |
 |---|---|---|
-| Tue 22/12 - Wed 23/12 | Clone the repo, `uv sync`, run the tests and `scripts/smoke_models.py` on your own machine (accuracy only, to learn the code). Set up the LaTeX report (Overleaf or local) with the outline in §5. Start the reading list (§7) | Tests pass on your machine; LaTeX skeleton compiles |
-| Thu 24/12 - Sun 27/12 | Write **ch. 2 State of the art**: (a) why AI energy matters, Green AI; (b) training vs inference energy, measurement methods (RAPL, NVML, wall meters, estimates such as TDP or CPU-load models); (c) tools (CodeCarbon, Carbontracker, eco2AI, Scaphandre...) and their known biases; (d) sobriety by design and frameworks (AFNOR Spec 2314, SCI ISO/IEC 21031); (e) the "bigger ≠ better" evidence in forecasting (M5, Zeng 2023, Grinsztajn 2022) | Ch. 2 draft v1 (Sun 27/12) |
-| Mon 28/12 | Write **ch. 3 Task and data**: RTE éCO2mix, ERA5, the day-ahead task, information cutoff, DST, splits, fairness rules (same information, same normalization), the RTE J-1 reference and its limit (perfect temperature) | Ch. 3 draft |
-| Tue 29/12 | Write **ch. 4 Architectures**: the 5 families and sizes, why each one, parameter counts, the shared training rules (early stopping, equal hyperparameter-search budget) | Ch. 4 draft |
-| Wed 30/12 - Thu 31/12 | Write **ch. 7 Guide**: decision tree "which model to start with", 10-12 rules, each with its measured evidence (numbers from Wassim) + 2-page annex version | Guide v1 |
-| Sat 02/01 | Assemble the full report (intro, all chapters, figures, bibliography) | Report v1 PDF |
-| Sun 03/01 - Mon 04/01 | Review ch. 5 and 6; fix own chapters after Wassim's review; write the introduction and conclusion; ch. 8 with Wassim | Comments resolved |
-| Tue 05/01 | Final layout, references (check each one), spelling, page numbers, table of contents | Final PDF |
+| Mon 28/12 - Tue 29/12 | Follow `HANDOVER.md` §1-3: clone, `uv sync`, tests, **preflight**; send `results/preflight/*.json` | Preflight GO |
+| Tue 29/12 (night) | `HANDOVER.md` §4: close the heavy apps, charger on, `scripts\run_all.ps1`; do not use the laptop until the end | Log ends with "done" |
+| Wed 30/12 | Battery calibration (20 min, charger unplugged); push the results on branch `results/compact-night` (`HANDOVER.md` §5) | PR opened |
+| Wed 30/12 - Thu 31/12 | Finish **ch. 2 State of the art** from the draft; verify each entry of `report/references.bib` against its DOI | Ch. 2 final, references checked |
+| Fri 01/01 | Finish **ch. 3 Task and data** and **ch. 4 Architectures** from the drafts | Ch. 3, 4 final |
+| Sat 02/01 | Finish **ch. 7 Guide** with the measured numbers; assemble the full report | Report v1 PDF |
+| Sun 03/01 - Mon 04/01 | Review ch. 5 and 6; fix own chapters after Wassim's review; introduction, conclusion; ch. 8 with Wassim | Comments resolved |
+| Tue 05/01 | Final layout, spelling, page numbers, table of contents | Final PDF |
 | Wed 06/01 | **Submit the report** | Submitted |
 | 07/01 - 09/01 | Slides: context, question, state of the art, task, guide, conclusion (beats 1-3, 7-8); SCRIPT.md | Slides drafted |
-| 10/01 - 17/01 | Rehearsals; prepare answers on the literature/task/guide questions (why this dataset, why these models, why not a GPU, how the guide is "honest") | Q&A bank of 15+ questions |
+| 10/01 - 17/01 | Rehearsals; answers on literature/task/guide questions (why this dataset, why these models, why not a GPU, how the guide is "honest") | Q&A bank of 15+ questions |
 
 ### Shared rules
 - 15-min sync every day at a fixed time until 06/01, then every 2 days.
@@ -172,7 +175,9 @@ al. M5 (IJF 2022) · Hong & Fan 2016 (IJF) · Rolnick et al. 2022 (ACM CSUR).
 ## 8. Risks
 | Risk | Mitigation |
 |---|---|
-| A measurement night fails or is interrupted | Every campaign is resumable: re-run the same command the next night. Buffer: 24/12-25/12 |
+| The measurement night fails or is interrupted | Every step is resumable: re-run the same command the next night. Buffer: night of 30/12 |
+| Oussema's laptop is not compatible (no RAPL counters, not Windows 11, AMD without EMI) | The 2-minute preflight says so before any night is spent; fallback: Wassim's laptop (preflight GO on 27/12) or a university lab PC |
+| Background programs inflate the energy (Docker/WSL, browsers) | Preflight measures the background load; the launcher prints the closing checklist |
 | Not enough time for everything | Optional items are cut first; the core (brief 1-6) has priority |
 | Results disagree with our hypotheses (e.g. the deep model wins) | That is a valid result: the analysis question is whether its gain justifies its energy |
 | One teammate unavailable over the holidays | Daily sync; each chapter has a reviewer who knows it |

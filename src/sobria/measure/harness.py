@@ -17,7 +17,7 @@ from typing import Any
 import numpy as np
 from codecarbon import OfflineEmissionsTracker
 
-from sobria.measure.sources import BatterySource, EmiSource
+from sobria.measure.sources import BatterySource, EmiSource, battery_present
 
 log = logging.getLogger(__name__)
 
@@ -117,7 +117,7 @@ def measure_phase(label: str, idle_w: dict[str, float], use_codecarbon: bool = T
         result = out[0]
     """
     emi = EmiSource(interval_s)
-    battery = BatterySource() if use_battery else None
+    battery = BatterySource() if use_battery and battery_present() else None
     tracker = None
     if use_codecarbon:
         tracker = OfflineEmissionsTracker(

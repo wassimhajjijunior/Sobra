@@ -14,7 +14,14 @@
 \usepackage[hidelinks]{hyperref}
 
 \sisetup{locale = FR}
-\graphicspath{{figures/}{../results/runs/main/figures/}{../results/runs/pilot/figures/}}
+
+% Chiffres générés automatiquement par l'analyse (aucun chiffre tapé à la main) :
+% \val{lgbm-gb200/mae} affiche la valeur mesurée ; une valeur absente s'affiche « ??clé » en rouge.
+% Campagne lue : main (résultats finaux). Pour un aperçu avec les données pilotes : pilot.
+\def\sobriacampaign{main}
+\newcommand{\val}[1]{\ifcsname sobria@#1\endcsname\csname sobria@#1\endcsname\else\textcolor{red}{\textbf{??#1}}\fi}
+\IfFileExists{../results/runs/\sobriacampaign/tables/numbers.tex}{\input{../results/runs/\sobriacampaign/tables/numbers.tex}}{}
+\graphicspath{{figures/}{../results/runs/\sobriacampaign/figures/}}
 
 % Marqueur de travail : à supprimer avant le rendu (vérifier avec une recherche de "\afaire").
 \newcommand{\afaire}[1]{\par\noindent\fcolorbox{red}{red!5}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textbf{À rédiger :} #1}}\par}
