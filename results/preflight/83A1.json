@@ -1,0 +1,41 @@
+{
+  "machine_maker": "LENOVO",
+  "machine_model": "83A1",
+  "cpu_name": "13th Gen Intel(R) Core(TM) i5-13420H",
+  "ram_gb": 15.7,
+  "physical_cores": 8,
+  "logical_cpus": 12,
+  "p_logical_cpus": 8,
+  "e_logical_cpus": 4,
+  "background_cpu_percent": 6.6,
+  "available_ram_gb": 1.6,
+  "heavy_processes": [
+    "Chrome",
+    "Docker Desktop",
+    "Docker Desktop / WSL (quit Docker, then run: wsl --shutdown)",
+    "WSL / Hyper-V virtual machine (run: wsl --shutdown)"
+  ],
+  "os": "Windows 11 (10.0.26300)",
+  "energy_channels": [
+    "pkg",
+    "dram",
+    "cores",
+    "igpu"
+  ],
+  "pkg_idle_w": 4.18,
+  "pkg_load_w": 38.7,
+  "codecarbon_hardware": "RAM:,CPU:windows_emi",
+  "benchmark_seconds": 13.48,
+  "speed_factor_vs_reference": 1.23,
+  "estimated_hours": {
+    "compact": 9.9,
+    "full": 23.5
+  },
+  "verdict": "GO",
+  "blocking": [],
+  "warnings": [
+    "Free RAM >= 4 GB (1.6 GB)",
+    "Close before the night: Chrome; Docker Desktop; Docker Desktop / WSL (quit Docker, then run: wsl --shutdown); WSL / Hyper-V virtual machine (run: wsl --shutdown)"
+  ],
+  "checked_at": "2026-12-27T11:01:38"
+}

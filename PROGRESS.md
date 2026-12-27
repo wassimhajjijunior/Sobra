@@ -12,13 +12,15 @@ uv run python scripts/smoke_models.py lgbm:gb200 transformer:t-small   # accurac
 uv run python -m sobria.run campaign configs/campaign_pilot.yaml        # measured runs
 uv run python -m sobria.analysis results/runs/pilot                     # tables + figures
 uv run python -m sobria.hpo campaign --trials 20                        # measured hyperparameter search
+uv run python scripts/preflight.py                                      # bench GO / NO-GO (2 min)
+powershell -ExecutionPolicy Bypass -File scripts\run_all.ps1            # the whole measurement night
 uv run jupyter lab notebooks/analysis.ipynb                             # comparative analysis (brief)
 cd report; tectonic main.tex                                            # build the report PDF
 ```
 
 Deadlines: final report **06/01/2027**, defense **18/01/2027**. Calendar and task split: `PLAN.md`.
 
-## Status (2026-12-22, evening)
+## Status (2026-12-27)
 | Area | State |
 |---|---|
 | Data: download, checksums, cleaning, DST, features, splits | Done and tested |
@@ -30,8 +32,10 @@ Deadlines: final report **06/01/2027**, defense **18/01/2027**. Calendar and tas
 | `notebooks/analysis.ipynb` (Jupyter comparison, as the brief suggests) | Done; executes without errors on pilot data; will switch to `main` automatically |
 | Report skeleton `report/` (French LaTeX, 9 chapters + annexes, owners, outlines, `references.bib` to verify) | Done; compiles with tectonic |
 | Results tracked in git (`results/runs/*`, predictions excluded) | Done; pilot results committed |
-| Protocol document | `docs/protocol.md` v0.9, to be frozen (`protocol-v1.0`) before Night 2 |
-| HPO night / main campaign | Not started: Night 1 to launch on 22/12 |
+| Protocol document | `docs/protocol.md` v0.9, to be frozen (`protocol-v1.0`) before the measurement night |
+| Handover to the bench machine: `scripts/preflight.py` (GO/NO-GO), `scripts/run_all.ps1` (one command, compact or full profile), `HANDOVER.md`, raw data snapshot tracked in git | Done; preflight GO on Wassim's laptop (27/12) |
+| Report numbers filled automatically: `tables/numbers.tex` + `\val{key}` in LaTeX | Done; tested on pilot (55 values, compiles) |
+| HPO + main campaign | **Not run yet.** Night 1 never ran on 22/12. Bench moves to Oussema's laptop (preflight first) |
 
 ## Smoke-test accuracy (test 2023-2024, seed 0, before HPO; not final results)
 | Model | Test MAE (MW) | MAPE |
@@ -66,27 +70,32 @@ RAPL energy because of its constant RAM model (20-38% of its total).
 | lgbm-gb3000 | 94 s | 869 MW |
 | mlp-h256 (3 epochs only) | 20 s | 870 MW |
 | Per-epoch time: transformer t-medium 1.7 s, t-large 10.7 s, mlp h1024 11.6 s | | |
-Night 1 (20 trials for each of the 14 trained configs) is estimated at **9-10 h**: start it early in the evening.
+These timings fed the compact profile: 10 trials per config + 3 repetitions ≈ **8 h** at reference speed (the preflight estimated 9.9 h on 27/12, with some background load left).
 
-## Measurement nights (team's action: laptop plugged in and left untouched)
-| Night | Command | Duration (estimate) | Output |
+## Measurement night (bench: Oussema's laptop, plugged in and left untouched)
+Follow `HANDOVER.md`. Summary:
+| Step | Command | Duration | Output |
 |---|---|---|---|
-| 1 | `powershell -ExecutionPolicy Bypass -File scripts\overnight.ps1 -Night 1` | 9-10 h | `results/runs/hpo/`, `configs/best_params.yaml` |
-| 2 | `... -Night 2` | 8-10 h | `results/runs/main/` (75 runs) + analysis + data preparation |
-| 3 | `... -Night 3` | 4-6 h | `results/runs/hardware/` (54 runs: P/E/all cores × 1/4/8 threads) |
-| Day, 15 min | `uv run python scripts/battery_calibration.py` with the charger **unplugged**, battery ≥ 60% | ~20 min | `results/runs/calibration/` |
+| Compatibility | `powershell -ExecutionPolicy Bypass -File scripts\run_all.ps1 -Step preflight` | 2 min | `results/preflight/<machine>.json`, GO / NO-GO + night estimate |
+| Night (compact) | `powershell -ExecutionPolicy Bypass -File scripts\run_all.ps1` | ~8 h at reference speed (the preflight prints the estimate for the machine) | `results/runs/hpo/`, `configs/best_params.yaml`, `results/runs/main/` (48 runs), analysis, `tables/numbers.tex`, executed notebook |
+| Battery calibration [kept, 20 min] | `uv run python scripts/battery_calibration.py`, charger **unplugged**, battery ≥ 60% | ~20 min | `results/runs/calibration/` |
+| [optional] Hardware ablation | `... run_all.ps1 -Step hardware` | 4-6 h | `results/runs/hardware/` |
 Every step is resumable: if it is interrupted, re-run the same command.
 
+Finding of 27/12: with Docker Desktop/WSL and Chrome open, the system sat at 44% CPU at idle and the
+benchmark ran 4x slower (47.5 s vs 10.9 s). The preflight now measures background load and the
+launcher prints a checklist (quit Docker, `wsl --shutdown`, close browsers, pause Windows Update).
+
 ## Git branches
-`main` ← `docs/readme-plan` (README, plan v2) ← `feat/analysis-notebook` (notebook, analysis outputs,
-report skeleton, pilot results). Merge in that order via pull requests.
+`main` contains `docs/readme-plan` and `feat/analysis-notebook` (PR #2). `feat/handover`: preflight,
+one-command launcher, compact profile, auto-filled report numbers, `HANDOVER.md`, tracked data snapshot.
 
 ## Next (see PLAN.md §3-4 for dates and owners)
-1. **Wassim, 22/12 evening:** launch Night 1 (laptop plugged in, untouched until morning).
-2. **Wassim, 23/12:** check `results/runs/night1.log` + `configs/best_params.yaml`; battery calibration;
-   tag `protocol-v1.0`; launch Night 2.
-3. **Oussema, from 22/12:** clone, `uv sync`, run tests; open `report/` and start chapter 2 (state of the
-   art) from the outline; verify each entry of `report/references.bib`.
-4. **24/12:** results checked, notebook run on `main`, numbers frozen and pushed.
-5. Report chapters (24/12 → 02/01), cross-review, submission **06/01/2027**.
-6. [optional] Night 3 hardware ablation, temperature-noise scenario, data-size curves.
+1. **Oussema, 28-29/12:** clone, `uv sync`, tests, then `run_all.ps1 -Step preflight`; send the
+   result (`results/preflight/*.json`) to Wassim.
+2. **Oussema, night of 29/12 (backup 30/12):** the compact night, then the battery calibration
+   (20 min); push the results on branch `results/compact-night` (see `HANDOVER.md`).
+3. **31/12:** analysis checked, numbers frozen; the report fills in by itself through `\val{}`.
+4. **Report drafts** (Claude, 27-29/12) → review and completion by both, submission **06/01/2027**.
+5. Slides + `SCRIPT.md` (8 beats, measured numbers only), rehearsals, defense **18/01/2027**.
+6. [optional] Hardware ablation night, temperature-noise scenario, data-size curves.

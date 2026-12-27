@@ -46,7 +46,7 @@ src/sobria/
   analysis.py summary tables, Pareto front, knee, Diebold-Mariano, lifecycle, CO2
   metrics.py  MAE/RMSE/MAPE, Diebold-Mariano test
 configs/      campaign definitions, carbon intensities, tuned hyperparameters
-scripts/      sanity checks, smoke tests, battery calibration, overnight launcher
+scripts/      preflight check, night launcher (run_all.ps1), sanity checks, smoke tests, battery calibration
 tests/        no-leakage tests, splits, metrics, harness
 docs/         protocol.md, decisions.md
 notebooks/    comparative analysis (Jupyter)
@@ -67,10 +67,13 @@ uv run pytest -q                            # tests, including leakage tests
 uv run python scripts/sanity_meters.py      # check the energy sources on your machine
 uv run python scripts/smoke_models.py lgbm:gb200 mlp:h64   # quick accuracy check, no energy
 
-# Measurement campaigns: charger plugged in, laptop untouched (see docs/protocol.md)
-powershell -ExecutionPolicy Bypass -File scripts\overnight.ps1 -Night 1   # hyperparameter search
-powershell -ExecutionPolicy Bypass -File scripts\overnight.ps1 -Night 2   # main campaign + analysis
+# Measurement campaign: charger plugged in, laptop untouched (see HANDOVER.md, docs/protocol.md)
+powershell -ExecutionPolicy Bypass -File scripts\run_all.ps1 -Step preflight   # 2-minute GO / NO-GO check
+powershell -ExecutionPolicy Bypass -File scripts\run_all.ps1                   # one night: HPO + campaign + analysis
 ```
+`run_all.ps1 -Profile compact` (default, ~8 h: 10 HPO trials per config, 3 repetitions) fits in one
+night; `-Profile full` (20 trials, 5 repetitions) needs about two. Step by step instructions for the
+person running the bench: [`HANDOVER.md`](HANDOVER.md).
 Results are written to `results/runs/<campaign>/` (`runs.jsonl`, `summary.csv`, `frontier.csv`,
 `dm_tests.csv`, `lifecycle.csv`, `carbon.csv`, `figures/`).
 

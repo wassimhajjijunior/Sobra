@@ -108,6 +108,11 @@ _BATTERY_PS = (
 )
 
 
+def battery_present() -> bool:
+    """False on desktops (no battery): the battery source is then skipped instead of stalling."""
+    return psutil.sensors_battery() is not None
+
+
 @dataclass
 class BatterySample:
     t: float
