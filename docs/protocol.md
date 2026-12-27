@@ -56,7 +56,7 @@ Findings from the pilot measurements (22/12/2026), to be developed in the report
 ## 4. One measured run
 ```
 fresh process → pin cores → load prepared data (not measured; data preparation is measured once separately)
-  → idle baseline: 10 s settle + 60 s idle, measured WITH all observers running
+  → idle baseline: 10 s settle + 60 s idle (30 s in the compact profile), measured WITH all observers running
   → TRAIN   phase: fit(train, val); repeated until ≥ 30 s if a single fit is shorter
   → cooldown → INFER_TEST phase: predict the 731 test days (35,088 values), repeated to ≥ 30 s
   → cooldown → INFER_DAY  phase: predict one day (48 values, the real deployment use), repeated to ≥ 30 s
@@ -87,8 +87,8 @@ Control check: a 15 s `sleep` gives +2.35 J net, inside the ±5 J noise floor.
   Newey-West variance (lag 7), Harvey-Leybourne-Newbold correction (`src/sobria/metrics.py`).
 
 ## 6. Phases and the lifecycle model
-Measured separately: data preparation (once) · hyperparameter search (20 Optuna TPE trials per
-family×size, same budget for all) · final training · test-set inference · single-day inference.
+Measured separately: data preparation (once) · hyperparameter search (Optuna TPE, the same
+budget for every family×size: 10 trials in the compact profile, 20 in the full one) · final training · test-set inference · single-day inference.
 Lifecycle energy over a horizon *H*:
 `E_total = E_data + E_HPO + N_retrain(H) × E_train + N_forecasts(H) × E_infer_day`.
 
@@ -104,8 +104,8 @@ CO2 figure (country TUN) is stored but not used for conclusions.
   repeated hour is averaged.
 * Forecast issued on D-1 at 12:00 for the 48 slots of D. Last known load: D-1 11:00-11:30.
   **Temperature of day D = observed ERA5** (perfect-forecast assumption, the same for every
-  model; it favors our models over RTE's operational J-1 forecast. A realistic temperature-error
-  scenario is analysed separately).
+  model; it favors our models over RTE's operational J-1 forecast, so RTE is an operational
+  reference, not a competitor. A realistic temperature-error scenario is [optional]).
 * Same information for every family. The tabular view (one row per half-hour) and the sequence
   view (7 days of history per sample) are built from the same matrices. Automated tests check
   that no feature uses data after the cutoff (`tests/test_features.py`).

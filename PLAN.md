@@ -26,14 +26,14 @@ arrive; the dates in §3-4 replace those of v2.
 | Critically question "bigger model = better prediction" | Frontier, knee, significance tests, critical discussion (ch. 6, 8) |
 
 ### Work required
-| # | Brief | Status 22/12 | What remains |
+| # | Brief | Status 27/12 | What remains |
 |---|---|---|---|
-| 1 | State of the art: energy measurement (training/inference), sobriety by design | Reading list ready (§7) | Write the chapter (Oussema) |
+| 1 | State of the art: energy measurement (training/inference), sobriety by design | Reading list (§7), chapter outline in `report/` | Draft, then finish and verify each reference (Oussema) |
 | 2 | Reference task from subjects 6-9 *or an equivalent climate/energy dataset* | **Done**: RTE éCO2mix load forecasting (dataset named in the brief) + ERA5 temperature | Describe it in the report |
 | 3 | 4-5 architectures of increasing complexity (regression, tree, boosting, shallow NN, deep NN) | **Done**: Ridge, decision tree/random forest, LightGBM, MLP, Transformer | n/a |
-| 4 | Rigorous protocol: training energy, inference energy, accuracy | **Done**, pilot validated | Battery calibration, freeze protocol v1.0 |
-| 5 | Performance/footprint ratio, point of diminishing returns | Analysis code ready | Run the campaigns, interpret the results |
-| 6 | Practical guide for data scientists on climate data | n/a | Write it with the measured numbers |
+| 4 | Rigorous protocol: training energy, inference energy, accuracy | **Done**: pilot validated, preflight check and one-command night ready | Run the night, battery calibration, freeze protocol v1.0 |
+| 5 | Performance/footprint ratio, point of diminishing returns | **Done** (code): frontier, knee, tests, lifecycle; report numbers generated automatically | Run the campaign, interpret the results |
+| 6 | Practical guide for data scientists on climate data | Outline in `report/chapters/07_guide.tex` | Write it with the measured numbers |
 
 ### Other requirements of the brief
 | Requirement | How |
